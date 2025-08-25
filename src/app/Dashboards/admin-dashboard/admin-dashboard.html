@@ -1,1 +1,241 @@
-<p>admin-dashboard works!</p>
+<div class="admin-dashboard">
+  <div class="dashboard-header">
+    <h1>Admin Dashboard</h1>
+    <p>Manage your mall platform</p>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="tab-navigation">
+    <button 
+      *ngFor="let tab of ['users',  'stores', 'orders', 'products', 'reports', 'notifications']"
+      [class.active]="activeTab === tab"
+      (click)="setActiveTab(tab)"
+      class="tab-btn">
+      {{ tab | titlecase }}
+    </button>
+  </div>
+
+  <div class="dashboard-content">
+    <!-- Loading Spinner -->
+    <div *ngIf="loading" class="loading-spinner">
+      <div class="spinner"></div>
+      <p>Loading...</p>
+    </div>
+
+    <!-- Users Management Tab -->
+    <div *ngIf="activeTab === 'users' && !loading" class="tab-content">
+      <h2>Users Management</h2>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Roles</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of users">
+              <td>{{ user.userName }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.phoneNumber || 'N/A' }}</td>
+              <td>
+                <span *ngFor="let role of user.roles" class="role-badge">{{ role }}</span>
+              </td>
+              <td class="actions">
+                <select [(ngModel)]="newRole" class="role-select">
+                  <option value="">Select Role</option>
+                  <option value="Admin">Admin</option>
+                  <option value="Vendor">Vendor</option>
+                  <option value="Customer">Customer</option>
+                </select>
+                <button (click)="updateUserRole(user.id, newRole)" class="btn btn-primary">Update Role</button>
+                <button (click)="deleteUser(user.id)" class="btn btn-danger">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Vendors Management Tab -->
+    <div *ngIf="activeTab === 'vendors' && !loading" class="tab-content">
+      <h2>Vendors Management</h2>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Business Name</th>
+              <th>Email</th>
+              <th>Business Type</th>
+              <th>Contact Number</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let vendor of vendors">
+              <td>{{ vendor.businessName }}</td>
+              <td>{{ vendor.email }}</td>
+              <td>{{ vendor.businessType }}</td>
+              <td>{{ vendor.contactNumber }}</td>
+              <td>
+                <span [class]="'status-badge ' + (vendor.isVerified ? 'verified' : 'pending')">
+                  {{ vendor.isVerified ? 'Verified' : 'Pending' }}
+                </span>
+                <span [class]="'status-badge ' + (vendor.isActive ? 'active' : 'inactive')">
+                  {{ vendor.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td class="actions">
+                <button (click)="performVendorAction(vendor.vendorID, 'approve')" class="btn btn-success">Approve</button>
+                <button (click)="performVendorAction(vendor.vendorID, 'reject')" class="btn btn-warning">Reject</button>
+                <button (click)="performVendorAction(vendor.vendorID, 'suspend')" class="btn btn-danger">Suspend</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Stores Management Tab -->
+    <div *ngIf="activeTab === 'stores' && !loading" class="tab-content">
+      <h2>Stores Management</h2>
+      <div class="stores-grid">
+        <div *ngFor="let store of stores" class="store-card">
+          <div class="store-header">
+            <img [src]="store.logoURL || '/assets/default-store.png'" [alt]="store.name" class="store-logo">
+            <div class="store-info">
+              <h3>{{ store.name }}</h3>
+              <p>{{ store.description }}</p>
+              <small>Created: {{ formatDate(store.createdAt) }}</small>
+            </div>
+          </div>
+          <div class="store-actions">
+            <button (click)="deleteStore(store.storeID)" class="btn btn-danger">Delete Store</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders Management Tab -->
+    <div *ngIf="activeTab === 'orders' && !loading" class="tab-content">
+      <h2>Orders Management</h2>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Date</th>
+              <th>Total Amount</th>
+              <th>Status</th>
+              <th>Payment Method</th>
+              <th>Items</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let order of orders">
+              <td>#{{ order.orderID }}</td>
+              <td>{{ formatDate(order.orderDate) }}</td>
+              <td>{{ formatCurrency(order.totalAmount) }}</td>
+              <td>
+                <select [(ngModel)]="order.status" (change)="updateOrderStatus(order.orderID, order.status)" class="status-select">
+                  <option value="Pending">Pending</option>
+                  <option value="Processing">Processing</option>
+                  <option value="Shipped">Shipped</option>
+                  <option value="Delivered">Delivered</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+              </td>
+              <td>{{ order.paymentMethod }}</td>
+              <td>{{ order.orderItems.length }} items</td>
+              <td class="actions">
+                <button (click)="deleteOrder(order.orderID)" class="btn btn-danger">Delete</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Products Management Tab -->
+    <div *ngIf="activeTab === 'products' && !loading" class="tab-content">
+      <h2>Products Management</h2>
+      <div class="products-grid">
+        <div *ngFor="let product of products" class="product-card">
+          <img [src]="product.imageURL || '/assets/default-product.png'" [alt]="product.name" class="product-image">
+          <div class="product-info">
+            <h3>{{ product.name }}</h3>
+            <p>{{ product.description }}</p>
+            <div class="product-details">
+              <span class="price">{{ formatCurrency(product.price) }}</span>
+              <span class="quantity">Stock: {{ product.quantity }}</span>
+            </div>
+            <small>Store: {{ product.store?.name || 'Unknown' }}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reports & Analytics Tab -->
+    <div *ngIf="activeTab === 'reports' && !loading" class="tab-content">
+      <h2>Reports & Analytics</h2>
+      
+      <div class="reports-grid">
+        <!-- Daily Sales -->
+        <div class="report-section">
+          <h3>Daily Sales</h3>
+          <div class="chart-container">
+            <div *ngFor="let sale of dailySales" class="sale-item">
+              <span class="date">{{ formatDate(sale.date) }}</span>
+              <span class="amount">{{ formatCurrency(sale.totalSales) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Products -->
+        <div class="report-section">
+          <h3>Top Selling Products</h3>
+          <div class="top-products">
+            <div *ngFor="let product of topProducts" class="top-product-item">
+              <span class="product-name">{{ product.productName }}</span>
+              <span class="sold-count">{{ product.totalSold }} sold</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Commission by Store -->
+        <div class="report-section">
+          <h3>Commission by Store</h3>
+          <div class="commission-table">
+            <div *ngFor="let commission of commissionsData" class="commission-item">
+              <span class="store-name">{{ commission.storeName }}</span>
+              <span class="sales">Sales: {{ formatCurrency(commission.totalSales) }}</span>
+              <span class="commission">Commission: {{ formatCurrency(commission.commissionAmount) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications Tab -->
+    <div *ngIf="activeTab === 'notifications' && !loading" class="tab-content">
+      <h2>Send Notifications</h2>
+      <div class="notification-form">
+        <div class="form-group">
+          <label for="notificationMessage">Message:</label>
+          <textarea 
+            id="notificationMessage"
+            [(ngModel)]="notificationMessage" 
+            placeholder="Enter notification message..."
+            class="notification-textarea">
+          </textarea>
+        </div>
+        <button (click)="sendNotification()" class="btn btn-primary">Send Notification</button>
+      </div>
+    </div>
+  </div>
+</div>

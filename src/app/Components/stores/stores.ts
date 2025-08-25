@@ -16,7 +16,10 @@ export class Stores implements AfterViewInit {
   error: string | null = null;
   
   @ViewChild('sliderTrack') sliderTrack!: ElementRef;
+  @ViewChild('cardsTrack') cardsTrack!: ElementRef;
   currentSlideIndex = 0;
+  currentCardIndex: number = 0;
+  cardsPerView: number = 3;
 
   constructor(private storeService: StoreService) {}
 
@@ -73,6 +76,26 @@ export class Stores implements AfterViewInit {
         slide.style.width = `${this.sliderTrack.nativeElement.offsetWidth}px`;
       });
     }
+  }
+
+  prevCard(): void {
+    if (this.currentCardIndex > 0) {
+      this.currentCardIndex--;
+      this.updateCardsPosition();
+    }
+  }
+
+  nextCard(): void {
+    if (this.currentCardIndex < this.stores.length - this.cardsPerView) {
+      this.currentCardIndex++;
+      this.updateCardsPosition();
+    }
+  }
+
+  updateCardsPosition(): void {
+    const track = this.cardsTrack.nativeElement;
+    const cardWidth = track.children[0]?.clientWidth + 20; // Including gap
+    track.style.transform = `translateX(-${this.currentCardIndex * cardWidth}px)`;
   }
 }
 

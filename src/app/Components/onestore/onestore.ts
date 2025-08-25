@@ -48,7 +48,15 @@ store!: Store;
     // Load store products
     this.storeService.getStoreProducts(this.storeId).subscribe({
       next: (products) => {
-        this.products = products;
+        // Ensure each product has the store property set
+        this.products = products.map(product => ({
+          ...product,
+          store: {
+            storeID: this.storeId,
+            name: this.store?.name || '',
+            logoURL: this.store?.logoURL || ''
+          }
+        }));
         this.loading = false;
         this.startSlideshow();
       },

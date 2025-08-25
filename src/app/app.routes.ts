@@ -12,6 +12,8 @@ import { AdminDashboard } from './Dashboards/admin-dashboard/admin-dashboard';
 import { CustomerDashboard } from './Dashboards/customer-dashboard/customer-dashboard';
 import { Payment } from './Components/payment/payment';
 import { OrderSuccess } from './Components/order-success/order-success';
+import { AuthGuard } from './auth-guard';
+import { SearchResultsComponent } from './Components/search-results/search-results';
 
 export const routes: Routes = [
 
@@ -29,11 +31,12 @@ export const routes: Routes = [
   { path: 'about', component: About },
   { path: 'contact', component: Contact },
   { path: 'cart', component: Cart },
-  { path: 'vendor', component: VendorDashboard, title: 'profile' },
-  { path: 'admin', component: AdminDashboard, title: 'profile' },
-  { path: 'user', component: CustomerDashboard, title: 'profile' },
-  { path: 'payment' , component: Payment},
-  { path: 'order-success', component: OrderSuccess },
+  { path: 'search', component: SearchResultsComponent },
+  { path: 'vendor', component: VendorDashboard, title: 'profile', canActivate: [AuthGuard] },
+  { path: 'admin', component: AdminDashboard, title: 'profile', canActivate: [AuthGuard] },
+  { path: 'user', component: CustomerDashboard, title: 'profile', canActivate: [AuthGuard] },
+  { path: 'payment', component: Payment, canActivate: [AuthGuard] },
+  { path: 'order-success', component: OrderSuccess, canActivate: [AuthGuard] },
   
   
 ];

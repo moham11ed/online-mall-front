@@ -59,6 +59,14 @@ export class AuthInterceptor implements HttpInterceptor {
   }
 
   private addToken(request: HttpRequest<any>, token: string): HttpRequest<any> {
+    // Do NOT force Content-Type for multipart/form-data
+    if (request.body instanceof FormData) {
+      return request.clone({
+        setHeaders: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+    }
     return request.clone({
       setHeaders: {
         'Authorization': `Bearer ${token}`,

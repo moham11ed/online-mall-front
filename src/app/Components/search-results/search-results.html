@@ -1,0 +1,21 @@
+<div class="search-results-container">
+  <h2 *ngIf="query">Search Results for "{{ query }}"</h2>
+  <div *ngIf="loading" class="loading">Loading...</div>
+  <div *ngIf="error" class="error">{{ error }}</div>
+  <div *ngIf="!loading && !error">
+    <div *ngIf="stores.length > 0; else noResults">
+      <ul class="store-list">
+        <li *ngFor="let store of stores">
+          <a [routerLink]="['/store', store.storeID]">
+            <img [src]="store.logoURL || 'assets/images/no-logo.png'" alt="{{store.name}} logo" class="store-logo">
+            <span class="store-name">{{ store.name }}</span>
+          </a>
+          <p class="store-description">{{ store.description }}</p>
+        </li>
+      </ul>
+    </div>
+    <ng-template #noResults>
+      <div class="no-results">No stores found.</div>
+    </ng-template>
+  </div>
+</div>

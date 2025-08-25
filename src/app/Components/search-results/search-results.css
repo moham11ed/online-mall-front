@@ -1,0 +1,11 @@
+.search-results-container { max-width: 800px; margin: 2rem auto; padding: 1rem; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+.search-results-container h2 { margin-bottom: 1.5rem; }
+.loading { color: #007bff; }
+.error { color: #dc3545; }
+.store-list { list-style: none; padding: 0; }
+.store-list li { display: flex; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid #eee; padding-bottom: 1rem; }
+.store-logo { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; margin-right: 1rem; }
+.store-name { font-weight: 600; font-size: 1.2rem; }
+.store-description { margin: 0.5rem 0 0 0; color: #555; }
+.no-results { color: #888; font-style: italic; }
+.store-link { text-decoration: none; color: #007bff; }

@@ -1,1 +1,192 @@
-<p>customer-dashboard works!</p>
+<div class="customer-dashboard">
+  <div class="dashboard-header">
+    <h1>Customer Dashboard</h1>
+    <p>Track your orders and manage your reviews</p>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="tab-navigation">
+    <button 
+      *ngFor="let tab of ['orders', 'reviews']"
+      [class.active]="activeTab === tab"
+      (click)="setActiveTab(tab)"
+      class="tab-btn">
+      {{ tab | titlecase }}
+    </button>
+  </div>
+
+  <div class="dashboard-content">
+    <!-- Loading Spinner -->
+    <div *ngIf="loading" class="loading-spinner">
+      <div class="spinner"></div>
+      <p>Loading...</p>
+    </div>
+
+    <!-- Orders Tab -->
+    <div *ngIf="activeTab === 'orders' && !loading" class="tab-content">
+      <h2>My Orders</h2>
+      
+      <div *ngIf="myOrders.length === 0" class="no-orders-message">
+        <p>You haven't placed any orders yet.</p>
+      </div>
+
+      <div class="orders-list">
+        <div *ngFor="let order of myOrders" class="order-card">
+          <div class="order-header">
+            <div class="order-info">
+              <h3>Order #{{ order.orderID }}</h3>
+              <span class="order-date">{{ formatDate(order.orderDate) }}</span>
+            </div>
+            <div class="order-status">
+              <span [class]="'status-badge ' + getOrderStatusClass(order.status)">
+                {{ order.status }}
+              </span>
+            </div>
+          </div>
+
+          <div class="order-details">
+            <div class="order-summary">
+              <p><strong>Total Amount:</strong> {{ formatCurrency(order.totalAmount) }}</p>
+              <p><strong>Payment Method:</strong> {{ order.paymentMethod }}</p>
+              <p><strong>Items Count:</strong> {{ order.orderItems.length }}</p>
+            </div>
+          </div>
+
+          <div class="order-items">
+            <h4>Items:</h4>
+            <div class="items-grid">
+              <div *ngFor="let item of order.orderItems" class="order-item">
+                <div class="item-info">
+                  <h5>{{ item.productName }}</h5>
+                  <div class="item-details">
+                    <span class="quantity">Qty: {{ item.quantity }}</span>
+                    <span class="price">{{ formatCurrency(item.priceAtTime) }}</span>
+                    <span class="total">Total: {{ formatCurrency(item.priceAtTime * item.quantity) }}</span>
+                  </div>
+                </div>
+                
+                <!-- Review Section for Delivered Orders -->
+                <div *ngIf="canReviewProduct(order)" class="review-section">
+                  <button 
+                    (click)="startReview(item.productID, item.productName)" 
+                    class="btn btn-secondary"
+                    data-bs-toggle="modal" 
+                    data-bs-target="#reviewModal">
+                    Add Review
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reviews Tab -->
+    <div *ngIf="activeTab === 'reviews' && !loading" class="tab-content">
+      <h2>Product Reviews</h2>
+      
+      <div class="reviews-container">
+        <div class="product-selector">
+          <h3>Select a product to view reviews:</h3>
+          <div class="products-list">
+            <div *ngFor="let order of myOrders" class="order-products">
+              <h4>From Order #{{ order.orderID }}</h4>
+              <div class="products-grid">
+                <div *ngFor="let item of order.orderItems" class="product-item">
+                  <button 
+                    (click)="loadProductReviews(item.productID)" 
+                    class="product-btn">
+                    {{ item.productName }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reviews Display -->
+        <div *ngIf="selectedOrderReviews.length > 0" class="reviews-list">
+          <h3>Customer Reviews</h3>
+          <div class="reviews-grid">
+            <div *ngFor="let review of selectedOrderReviews" class="review-card">
+              <div class="review-header">
+                <div class="reviewer-info">
+                  <strong>{{ review.customerName }}</strong>
+                  <small>{{ formatDate(review.createdAt) }}</small>
+                </div>
+                <div class="review-rating">
+                  <div class="stars">
+                    <span 
+                      *ngFor="let star of getStarArray(review.rating); let i = index"
+                      [class]="star ? 'star filled' : 'star'"
+                      >★</span>
+                  </div>
+                </div>
+              </div>
+              <div class="review-content">
+                <p>{{ review.comment }}</p>
+              </div>
+              <!-- Edit/Delete buttons if it's user's own review -->
+              <div class="review-actions">
+                <button (click)="editReview(review)" class="btn btn-sm btn-primary">Edit</button>
+                <button (click)="deleteReview(review.reviewID, review.productID)" class="btn btn-sm btn-danger">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal fade" id="reviewModal" tabindex="-1" aria-labelledby="reviewModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="reviewModalLabel">
+          {{ isEditingReview ? 'Edit Review' : 'Add Review' }}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form class="review-form">
+          <div class="form-group">
+            <label for="reviewRating">Rating:</label>
+            <div class="rating-selector">
+              <span 
+                *ngFor="let star of [1,2,3,4,5]; let i = index"
+                [class]="i < reviewForm.rating ? 'star filled clickable' : 'star clickable'"
+                (click)="setRating(i + 1)"
+                >★</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reviewComment">Comment:</label>
+            <textarea 
+              id="reviewComment"
+              [(ngModel)]="reviewForm.comment" 
+              name="reviewComment"
+              placeholder="Write your review..."
+              class="form-control"
+              rows="4"
+              required>
+            </textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button 
+          type="button" 
+          class="btn btn-primary" 
+          (click)="isEditingReview ? updateReview() : addReview()"
+          data-bs-dismiss="modal">
+          {{ isEditingReview ? 'Update Review' : 'Submit Review' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

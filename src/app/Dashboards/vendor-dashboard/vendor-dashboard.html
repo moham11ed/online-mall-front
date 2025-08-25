@@ -1,1 +1,399 @@
-<p>vendor-dashboard works!</p>
+<div class="vendor-dashboard">
+  <div class="dashboard-header">
+    <h1>Vendor Dashboard</h1>
+    <p *ngIf="myStore">Welcome to {{ myStore.name }}</p>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="tab-navigation">
+    <button 
+      *ngFor="let tab of ['store', 'products', 'orders', 'offers']"
+      [class.active]="activeTab === tab"
+      (click)="setActiveTab(tab)"
+      class="tab-btn">
+      {{ tab | titlecase }}
+    </button>
+  </div>
+
+  <div class="dashboard-content">
+    <!-- Loading Spinner -->
+    <div *ngIf="loading" class="loading-spinner">
+      <div class="spinner"></div>
+      <p>Loading...</p>
+    </div>
+
+    <!-- Store Information Tab -->
+    <div *ngIf="activeTab === 'store' && !loading" class="tab-content">
+      <h2>My Store Information</h2>
+      
+      <!-- Store Display Mode -->
+      <div *ngIf="myStore && !isEditingStore" class="store-info-card">
+        <div class="store-header">
+          <img [src]="myStore.logoURL || '/assets/default-store.png'" [alt]="myStore.name" class="store-logo">
+          <div class="store-details">
+            <h3>{{ myStore.name }}</h3>
+            <p>{{ myStore.description }}</p>
+            <div class="store-colors">
+              <div class="color-swatch">
+                <span>Primary: </span>
+                <div class="color-box" [style.background-color]="myStore.primaryColor"></div>
+                <span>{{ myStore.primaryColor }}</span>
+              </div>
+              <div class="color-swatch">
+                <span>Secondary: </span>
+                <div class="color-box" [style.background-color]="myStore.secondaryColor"></div>
+                <span>{{ myStore.secondaryColor }}</span>
+              </div>
+            </div>
+            <small>Created: {{ formatDate(myStore.createdAt) }}</small>
+          </div>
+          <button class="edit-store-btn" (click)="editStore()">Edit Store</button>
+        </div>
+        <div class="store-keywords" *ngIf="myStore.keywords && myStore.keywords.length > 0">
+          <h4>Keywords:</h4>
+          <span *ngFor="let keyword of myStore.keywords" class="keyword-tag">{{ keyword }}</span>
+        </div>
+      </div>
+
+      <!-- Store Edit Mode -->
+      <div *ngIf="isEditingStore" class="store-edit-form">
+        <h3>Edit Store Information</h3>
+        <form class="edit-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="storeName">Store Name:</label>
+              <input type="text" id="storeName" [(ngModel)]="storeEditForm.name" name="storeName" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="storeDescription">Description:</label>
+            <textarea id="storeDescription" [(ngModel)]="storeEditForm.description" name="storeDescription" rows="4"></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="primaryColor">Primary Color:</label>
+              <input type="color" id="primaryColor" [(ngModel)]="storeEditForm.primaryColor" name="primaryColor">
+            </div>
+            <div class="form-group">
+              <label for="secondaryColor">Secondary Color:</label>
+              <input type="color" id="secondaryColor" [(ngModel)]="storeEditForm.secondaryColor" name="secondaryColor">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Store Logo:</label>
+            
+            <!-- Upload Method Selection -->
+            <div class="upload-method-selection">
+              <label class="method-option">
+                <input type="radio" [(ngModel)]="logoUploadMethod" value="url" name="logoMethod">
+                <span>Image URL</span>
+              </label>
+              <label class="method-option">
+                <input type="radio" [(ngModel)]="logoUploadMethod" value="upload" name="logoMethod">
+                <span>Upload File</span>
+              </label>
+            </div>
+
+            <!-- URL Input -->
+            <div *ngIf="logoUploadMethod === 'url'" class="url-input-container">
+              <input 
+                type="url" 
+                [(ngModel)]="storeEditForm.logoURL" 
+                name="logoURL"
+                placeholder="Enter image URL (e.g., https://example.com/logo.png)"
+                class="url-input">
+              <small class="input-hint">Paste a direct link to your logo image</small>
+            </div>
+
+            <!-- File Upload -->
+            <div *ngIf="logoUploadMethod === 'upload'" class="file-upload-container">
+              <input 
+                type="file" 
+                id="storeLogo" 
+                (change)="onLogoFileSelected($event)" 
+                accept="image/*"
+                class="file-input">
+              <label for="storeLogo" class="file-label">Choose Logo</label>
+              <div class="file-info" *ngIf="selectedLogoFile">
+                <span class="file-name">{{ selectedLogoFile.name }}</span>
+                <span class="file-size">({{ (selectedLogoFile.size / 1024 / 1024).toFixed(2) }} MB)</span>
+              </div>
+              <button 
+                type="button" 
+                (click)="uploadStoreLogo()" 
+                class="btn btn-secondary upload-btn" 
+                *ngIf="selectedLogoFile"
+                [disabled]="uploadingLogo">
+                {{ uploadingLogo ? 'Uploading...' : 'Upload Logo' }}
+              </button>
+              <span class="file-info">Max size: 5MB (JPEG, PNG, GIF)</span>
+            </div>
+            
+            <div *ngIf="storeEditForm.logoURL" class="logo-preview">
+              <img [src]="storeEditForm.logoURL" alt="Store Logo Preview" class="preview-image">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Keywords:</label>
+            <div class="keywords-container">
+              <div class="keywords-list">
+                <span *ngFor="let keyword of storeEditForm.keywords; let i = index" class="keyword-tag">
+                  {{ keyword }}
+                  <button type="button" (click)="removeKeyword(i)" class="remove-keyword">×</button>
+                </span>
+              </div>
+              <div class="add-keyword">
+                <input type="text" #keywordInput placeholder="Add keyword" (keyup.enter)="addKeyword(keywordInput.value); keywordInput.value = ''">
+                <button type="button" (click)="addKeyword(keywordInput.value); keywordInput.value = ''">Add</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" (click)="saveStoreChanges()" class="save-btn" [disabled]="loading">
+              {{ loading ? 'Saving...' : 'Save Changes' }}
+            </button>
+            <button type="button" (click)="cancelStoreEdit()" class="cancel-btn">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div *ngIf="!myStore" class="no-store-message">
+        <p>You don't have a store yet. Please create one first.</p>
+      </div>
+    </div>
+
+    <!-- Products Management Tab -->
+    <div *ngIf="activeTab === 'products' && !loading" class="tab-content">
+      <h2>Products Management</h2>
+      
+      <!-- Add/Edit Product Form -->
+      <div class="product-form-container">
+        <h3>{{ isEditing ? 'Edit Product' : 'Add New Product' }}</h3>
+        <form class="product-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="productName">Product Name:</label>
+              <input type="text" id="productName" [(ngModel)]="productForm.name" name="productName" required>
+            </div>
+            <div class="form-group">
+              <label for="productPrice">Price:</label>
+              <input type="number" id="productPrice" [(ngModel)]="productForm.price" name="productPrice" required>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="productQuantity">Quantity:</label>
+              <input type="number" id="productQuantity" [(ngModel)]="productForm.quantity" name="productQuantity" required>
+            </div>
+            <div class="form-group">
+              <label for="productCategory">Category:</label>
+              <input type="text" id="productCategory" [(ngModel)]="productForm.category" name="productCategory">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="productDescription">Description:</label>
+            <textarea id="productDescription" [(ngModel)]="productForm.description" name="productDescription" required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Product Image:</label>
+            
+            <!-- Upload Method Selection -->
+            <div class="upload-method-selection">
+              <label class="method-option">
+                <input type="radio" [(ngModel)]="imageUploadMethod" value="url" name="imageMethod">
+                <span>Image URL</span>
+              </label>
+              <label class="method-option">
+                <input type="radio" [(ngModel)]="imageUploadMethod" value="upload" name="imageMethod">
+                <span>Upload File</span>
+              </label>
+            </div>
+
+            <!-- URL Input -->
+            <div *ngIf="imageUploadMethod === 'url'" class="url-input-container">
+              <input 
+                type="url" 
+                [(ngModel)]="productForm.imageURL" 
+                name="productImageURL"
+                placeholder="Enter image URL (e.g., https://example.com/product.jpg)"
+                class="url-input">
+              <small class="input-hint">Paste a direct link to your product image</small>
+            </div>
+
+            <!-- File Upload -->
+             <div *ngIf="imageUploadMethod === 'upload'" class="file-upload-container">
+              <input 
+                type="file" 
+                id="productImage" 
+                (change)="onFileSelected($event)" 
+                accept="image/jpeg,image/jpg,image/png,image/gif"
+                class="file-input">
+              <div class="file-info" *ngIf="selectedFile">
+                <span class="file-name">{{ selectedFile.name }}</span>
+                <span class="file-size">({{ (selectedFile.size / 1024 / 1024).toFixed(2) }} MB)</span>
+              </div>
+              <button 
+                type="button" 
+                (click)="uploadImage()" 
+                class="btn btn-secondary upload-btn" 
+                *ngIf="selectedFile"
+                [disabled]="uploadingImage">
+                {{ uploadingImage ? 'Uploading...' : 'Upload Image' }}
+              </button>
+            </div>
+            
+            <div class="image-preview-container" *ngIf="productForm.imageURL">
+              <img [src]="productForm.imageURL" alt="Product Preview" class="image-preview">
+              <button type="button" (click)="productForm.imageURL = ''" class="btn btn-sm btn-danger remove-image-btn">
+                Remove Image
+              </button>
+            </div>
+            <small class="help-text">Supported formats: JPEG, PNG, GIF. Max size: 5MB</small>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" (click)="isEditing ? updateProduct() : createProduct()" class="btn btn-primary">
+              {{ isEditing ? 'Update Product' : 'Add Product' }}
+            </button>
+            <button type="button" (click)="resetProductForm()" class="btn btn-secondary">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Products List -->
+      <div class="products-list">
+        <h3>My Products</h3>
+        <div class="products-grid">
+          <div *ngFor="let product of products" class="product-card">
+            <img [src]="product.imageURL || '/assets/default-product.png'" [alt]="product.name" class="product-image">
+            <div class="product-info">
+              <h4>{{ product.name }}</h4>
+              <p>{{ product.description }}</p>
+              <div class="product-details">
+                <span class="price">{{ formatCurrency(product.price) }}</span>
+                <span class="quantity">Stock: {{ product.quantity }}</span>
+              </div>
+              <div *ngIf="hasActiveOffer(product)" class="offer-info">
+                <span class="offer-badge">On Sale!</span>
+                <span class="offer-price">{{ formatCurrency(getActiveOffer(product)?.newPrice || 0) }}</span>
+              </div>
+            </div>
+            <div class="product-actions">
+              <button (click)="editProduct(product)" class="btn btn-primary">Edit</button>
+              <button (click)="deleteProduct(product.productID)" class="btn btn-danger">Delete</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders Management Tab -->
+    <div *ngIf="activeTab === 'orders' && !loading" class="tab-content">
+      <h2>Orders Management</h2>
+      <div class="orders-list">
+        <div *ngFor="let order of orders" class="order-card">
+          <div class="order-header">
+            <h3>Order #{{ order.orderID }}</h3>
+            <span class="order-date">{{ formatDate(order.orderDate) }}</span>
+          </div>
+          <div class="order-details">
+            <p><strong>Customer:</strong> {{ order.customer }}</p>
+            <p><strong>Total Amount:</strong> {{ formatCurrency(order.totalAmount) }}</p>
+            <p><strong>Payment Method:</strong> {{ order.paymentMethod }}</p>
+            <div class="order-status">
+              <label>Status:</label>
+              <select [(ngModel)]="order.status" (change)="updateOrderStatus(order.orderID, order.status)" class="status-select">
+                <option value="Pending">Pending</option>
+                <option value="Processing">Processing</option>
+                <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+          <div class="order-items">
+            <h4>Items:</h4>
+            <div *ngFor="let item of order.items" class="order-item">
+              <span class="item-name">{{ item.name }}</span>
+              <span class="item-quantity">Qty: {{ item.quantity }}</span>
+              <span class="item-price">{{ formatCurrency(item.priceAtTime) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Offers Management Tab -->
+    <div *ngIf="activeTab === 'offers' && !loading" class="tab-content">
+      <h2>Offers Management</h2>
+      
+      <!-- Add Offer Form -->
+      <div class="offer-form-container">
+        <h3>Add New Offer</h3>
+        <form class="offer-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="offerProduct">Select Product:</label>
+              <select id="offerProduct" [(ngModel)]="offerForm.productID" name="offerProduct" required>
+                <option value="0">Select a product</option>
+                <option *ngFor="let product of products" [value]="product.productID">
+                  {{ product.name }} - {{ formatCurrency(product.price) }}
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="offerPrice">New Price:</label>
+              <input type="number" id="offerPrice" [(ngModel)]="offerForm.newPrice" name="offerPrice" required>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="offerStartDate">Start Date:</label>
+              <input type="datetime-local" id="offerStartDate" [(ngModel)]="offerForm.startDate" name="offerStartDate" required>
+            </div>
+            <div class="form-group">
+              <label for="offerEndDate">End Date:</label>
+              <input type="datetime-local" id="offerEndDate" [(ngModel)]="offerForm.endDate" name="offerEndDate" required>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" (click)="addOffer(offerForm.productID)" class="btn btn-primary">Add Offer</button>
+            <button type="button" (click)="resetOfferForm()" class="btn btn-secondary">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Active Offers List -->
+      <div class="offers-list">
+        <h3>Active Offers</h3>
+        <div class="offers-grid">
+          <div *ngFor="let product of products" class="offer-card" >
+            <img [src]="product.imageURL || '/assets/default-product.png'" [alt]="product.name" class="offer-image">
+            <div class="offer-info">
+              <h4>{{ product.name }}</h4>
+              <div class="price-comparison">
+                <span class="original-price">{{ formatCurrency(product.price) }}</span>
+                <span class="offer-price">{{ formatCurrency(getActiveOffer(product)?.newPrice || 0) }}</span>
+              </div>
+              <div class="offer-dates">
+                <small>Valid: {{ formatDate(getActiveOffer(product)?.startDate || '') }} - {{ formatDate(getActiveOffer(product)?.endDate || '') }}</small>
+              </div>
+            </div>
+            <div class="offer-actions">
+              <button (click)="deleteOffer(getActiveOffer(product)?.offerID || 0)" class="btn btn-danger">Remove Offer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

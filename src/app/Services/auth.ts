@@ -19,6 +19,7 @@ export interface AuthResponse {
   providedIn: 'root'
 })
 export class AuthService {
+  // Alias for compatibility with guards
   private apiUrl = environment.apiUrl;
   private authDataSubject = new BehaviorSubject<AuthResponse | null>(null);
 
@@ -61,6 +62,10 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/auth/register`, userData);
   }
 
+  forgotPassword(email: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/auth/forgot-password`, { email });
+  }
+
   refreshToken(): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/refresh`, {}).pipe(
       tap(response => {
@@ -93,7 +98,9 @@ export class AuthService {
     const authData = this.authDataSubject.value;
     return authData?.token || null;
   }
-
+isLoggedIn(): boolean {
+    return this.isAuthenticated();
+  }
   logout(): void {
     this.clearAuthData();
   }
